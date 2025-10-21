@@ -46,5 +46,3 @@ def analyze():
     }
 
     return jsonify(response_data)
-
-app = app
