@@ -12,7 +12,8 @@ dependencies = [
     "flask",
     "flask_cors",
     "pandas",
-    "tabulate"
+    "tabulate",
+    "graphviz"
 ]
 
 [tool.setuptools]
