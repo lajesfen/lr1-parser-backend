@@ -2,6 +2,7 @@ class Grammar:
     def __init__(self):
         self.terminals = set()
         self.non_terminals = set()
+        self.first_sets = {}
         self.productions = {}
         self.start_symbol = ""
 
@@ -28,7 +29,7 @@ class Grammar:
                 symbols = prod_str.strip().split()
 
                 if not symbols or symbols == ["''"]:
-                    self.productions[head].append(['ε'])
+                    self.productions[head].append([])
                 else:
                     self.productions[head].append(symbols)
             
@@ -48,71 +49,56 @@ class Grammar:
 
         return True
     
-    def first(self, symbol: str, visited = None):
-        if visited is None:
-            visited = set()
-
-        if symbol in visited:
-            return set()
-
-        if symbol in self.terminals or symbol == 'ε':
-            return { symbol }
+    def compute_first_table(self):
+        for terminal in self.terminals:
+            self.first_sets[terminal] = {terminal}
         
-        if symbol not in self.non_terminals:
-            return set()
+        for non_terminal in self.non_terminals:
+            self.first_sets[non_terminal] = set()
+
+        changed = True
+        while changed:
+            changed = False
+
+            for head, bodies in self.productions.items():
+                for body in bodies:
+                    can_produce_epsilon = True
+                    for symbol in body:
+                        first_of_symbol = self.first_sets[symbol]
+                        initial_size = len(self.first_sets[head])
+
+                        self.first_sets[head].update(first_of_symbol - {'ε'})
+
+                        if len(self.first_sets[head]) > initial_size:
+                            changed = True
+
+                        if 'ε' not in first_of_symbol:
+                            can_produce_epsilon = False
+                            break
+                    
+                    if can_produce_epsilon:
+                        if 'ε' not in self.first_sets[head]:
+                            self.first_sets[head].add('ε')
+                            changed = True
         
-        visited.add(symbol)
-        first_symbols = set()
-        prods = self.productions[symbol]
-
-        if not prods:
-            visited.remove(symbol)
-            return set()
-        
-        for prod in prods:
-            add_epsilon = True
-            for sym in prod:
-                sym_first = self.first(sym, visited)
-                first_symbols.update(s for s in sym_first if s != 'ε')
-                if 'ε' not in sym_first:
-                    add_epsilon = False
-                    break
-
-            if add_epsilon:
-                first_symbols.add('ε')
-
-        visited.remove(symbol)
-        return first_symbols
+        return self.first_sets
     
-    def first_sequence(self, sequence: tuple, visited = None):
-        if visited is None:
-            visited = set()
+    def first_sequence(self, sequence: tuple):
+        result = set()
+        can_epsilon = True
 
-        if not sequence:
-            return {'ε'}
-
-        first_symbols = set()
-        add_epsilon = True
-
-        for sym in sequence:
-            sym_first = self.first(sym, visited)
-            first_symbols.update(s for s in sym_first if s != 'ε')
-
-            if 'ε' not in sym_first:
-                add_epsilon = False
+        for symbol in sequence:
+            first_sym = self.first_sets[symbol]
+            result.update(first_sym - {'ε'})
+            if 'ε' not in first_sym:
+                can_epsilon = False
                 break
 
-        if add_epsilon:
-            first_symbols.add('ε')
-
-        return first_symbols
+        if can_epsilon:
+            result.add('ε')
+        return result
     
     def to_json(self):
-        first_table = {
-            nt: sorted(list(self.first(nt)))
-            for nt in sorted(self.non_terminals)
-        }
-
         return {
             "start_symbol": self.start_symbol,
             "non_terminals": sorted(list(self.non_terminals)),
@@ -121,5 +107,5 @@ class Grammar:
                 head: [" ".join(body) for body in bodies]
                 for head, bodies in self.productions.items()
             },
-            "first": first_table
+            "first": {symbol: sorted(list(first_set)) for symbol, first_set in self.first_sets.items()},
         }
