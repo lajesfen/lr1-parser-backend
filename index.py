@@ -38,7 +38,7 @@ def analyze():
 
         initial_nfa_state_for_dfa = None
         for nfa_s in nfa_states:
-            if (nfa_s.item.head == grammar.start_symbol and nfa_s.item.dot_pos == 0 and nfa_s.item.search_symbol == "$"):
+            if (nfa_s.item.head == grammar.start_symbol and nfa_s.item.dot_pos == 0 and nfa_s.item.lookahead_symbol == "$"):
                     initial_nfa_state_for_dfa = nfa_s
                     break
 

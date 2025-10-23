@@ -38,11 +38,11 @@ class ParsingTable:
                     action = f"s{target_state.id}"
                     self.add_action(state_id, symbol, action)
 
-            for search_symbol, item in state.reductions.items():
+            for lookahead_symbol, item in state.reductions.items():
                 rule = (item.head, item.body)
                 rule_num = self.rules.index(rule)
                 action = f"r{rule_num}"
-                self.add_action(state_id, search_symbol, action)
+                self.add_action(state_id, lookahead_symbol, action)
 
             for item in state.items:
                 if item.head == self.grammar.start_symbol and item.dot_pos == len(item.body):

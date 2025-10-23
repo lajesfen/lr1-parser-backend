@@ -1,16 +1,16 @@
 from src.grammar import Grammar
 
 class LRItem():
-    def __init__(self, head: str, body: tuple, search_symbol, dot_position = 0):
+    def __init__(self, head: str, body: tuple, lookahead_symbol, dot_position = 0):
         self.head = head
         self.body = body
-        self.search_symbol = search_symbol
+        self.lookahead_symbol = lookahead_symbol
         self.dot_pos = dot_position
     
     def __str__(self):
         body_list = list(self.body)
         body_list.insert(self.dot_pos, '•')
-        return f"[{self.head} -> {' '.join(body_list)}, {self.search_symbol}]"
+        return f"[{self.head} -> {' '.join(body_list)}, {self.lookahead_symbol}]"
 
     def __eq__(self, other):
         if not isinstance(other, LRItem):
@@ -18,10 +18,10 @@ class LRItem():
         return (self.head == other.head and
                 self.body == other.body and
                 self.dot_pos == other.dot_pos and
-                self.search_symbol == other.search_symbol)
+                self.lookahead_symbol == other.lookahead_symbol)
 
     def __hash__(self):
-        return hash((self.head, self.body, self.dot_pos, self.search_symbol))
+        return hash((self.head, self.body, self.dot_pos, self.lookahead_symbol))
 
 class NFAState:
     ID_COUNTER = 0
@@ -53,7 +53,7 @@ class NFABuilder:
         initial_item = LRItem(
             head=self.grammar.start_symbol, 
             body=tuple(self.grammar.productions[self.grammar.start_symbol][0]), 
-            search_symbol='$',
+            lookahead_symbol='$',
             dot_position=0
         )
 
@@ -74,7 +74,7 @@ class NFABuilder:
 
             symbol_after_dot = item.body[item.dot_pos]
 
-            next_item = LRItem(item.head, item.body, item.search_symbol, item.dot_pos + 1)
+            next_item = LRItem(item.head, item.body, item.lookahead_symbol, item.dot_pos + 1)
             target_state_symbol = self.get_or_create_state(next_item)
             curr_state.transitions[symbol_after_dot] = target_state_symbol
 
@@ -82,15 +82,15 @@ class NFABuilder:
                 state_stack.append(target_state_symbol)
 
             if symbol_after_dot in self.grammar.non_terminals:
-                beta_a_sequence = item.body[item.dot_pos + 1:] + (item.search_symbol,)
-                new_search_symbols = self.grammar.first_sequence(beta_a_sequence)
+                beta_a_sequence = item.body[item.dot_pos + 1:] + (item.lookahead_symbol,)
+                new_lookahead_symbols = self.grammar.first_sequence(beta_a_sequence)
 
                 for b_prod_body in self.grammar.productions[symbol_after_dot]:
-                    for new_search_symbol in new_search_symbols:
-                        if new_search_symbol == 'ε': 
+                    for new_lookahead_symbol in new_lookahead_symbols:
+                        if new_lookahead_symbol == 'ε': 
                             continue
                         
-                        target_item_epsilon = LRItem(symbol_after_dot, tuple(b_prod_body), new_search_symbol, 0)
+                        target_item_epsilon = LRItem(symbol_after_dot, tuple(b_prod_body), new_lookahead_symbol, 0)
                         target_state_epsilon = self.get_or_create_state(target_item_epsilon)
                         curr_state.epsilon_transitions.add(target_state_epsilon)
 
@@ -122,8 +122,8 @@ class DFAState:
                 {
                     "head": item.head,
                     "body": list(item.body),
-                    "dot_pos": item.dot_pos,
-                    "search_symbol": item.search_symbol
+                    "dot_position": item.dot_pos,
+                    "lookahead": item.lookahead_symbol
                 }
                 for item in self.items
             ],
@@ -164,7 +164,7 @@ class DFABuilder:
         for item in new_state.items:
             if item.dot_pos == len(item.body):
                 if item.head != self.grammar.start_symbol:
-                    new_state.reductions[item.search_symbol] = item
+                    new_state.reductions[item.lookahead_symbol] = item
         
         self.states[items_set] = new_state
         return new_state
